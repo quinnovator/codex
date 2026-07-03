@@ -785,7 +785,10 @@ async fn track_turn_resolved_config_analytics(
             ephemeral: thread_config.ephemeral,
             session_source: thread_config.session_source,
             model: turn_context.model_info.slug.clone(),
-            model_provider: turn_context.config.model_provider_id.clone(),
+            model_provider: crate::session::turn_context::provider_id_for_info(
+                &turn_context.config,
+                turn_context.provider.info(),
+            ),
             permission_profile: turn_context.permission_profile(),
             #[allow(deprecated)]
             permission_profile_cwd: turn_context.cwd.to_path_buf(),

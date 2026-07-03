@@ -144,3 +144,52 @@ async fn bound_model_routes_requests_through_bound_provider() -> Result<()> {
 
     Ok(())
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_configured_reports_bound_provider_id() -> Result<()> {
+    skip_if_no_network!(Ok(()));
+
+    let default_server = start_mock_server().await;
+    let bound_server = start_mock_server().await;
+    let bound_mock = mount_sse_sequence(&bound_server, vec![sse_completed("resp-bound")]).await;
+
+    let bound_base_url = format!("{}/v1", bound_server.uri());
+    let mut builder = test_codex()
+        .with_model(BOUND_MODEL_SLUG)
+        .with_config(move |config| {
+            config.model_providers.insert(
+                BOUND_PROVIDER_ID.to_string(),
+                ModelProviderInfo {
+                    name: "Bifrost Test".to_string(),
+                    base_url: Some(bound_base_url),
+                    ..Default::default()
+                },
+            );
+            config.model_catalog_extra = Some(ModelsResponse {
+                models: vec![bound_model_info()],
+            });
+        });
+    let test = builder.build(&default_server).await?;
+
+    assert_eq!(
+        (
+            test.session_configured.model.as_str(),
+            test.session_configured.model_provider_id.as_str(),
+        ),
+        (BOUND_MODEL_SLUG, BOUND_PROVIDER_ID),
+        "session configured event should report the model-bound provider id"
+    );
+
+    test.codex
+        .submit(user_turn(&test, "hello", BOUND_MODEL_SLUG.to_string()))
+        .await?;
+    wait_for_event(&test.codex, |ev| matches!(ev, EventMsg::TurnComplete(_))).await;
+
+    assert_eq!(
+        bound_mock.requests().len(),
+        1,
+        "default-model turn should hit the bound provider"
+    );
+
+    Ok(())
+}

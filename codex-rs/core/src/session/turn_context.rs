@@ -409,6 +409,21 @@ fn local_time_context() -> (String, String) {
     }
 }
 
+/// Personal fork: map an effective provider back to its id in the merged
+/// provider map for display and telemetry. Falls back to the configured
+/// session provider id when the provider is not found (for example a
+/// provider constructed from a config override).
+pub(crate) fn provider_id_for_info(config: &Config, provider: &ModelProviderInfo) -> String {
+    if *provider == config.model_provider {
+        return config.model_provider_id.clone();
+    }
+    config
+        .model_providers
+        .iter()
+        .find_map(|(id, info)| (info == provider).then(|| id.clone()))
+        .unwrap_or_else(|| config.model_provider_id.clone())
+}
+
 /// Personal fork: resolve the provider to use for a turn.
 ///
 /// When the active model's catalog entry binds a `model_provider`, the bound
