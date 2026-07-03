@@ -193,6 +193,7 @@ impl ChatWidget {
                 agents_states,
             }),
             item @ ThreadItem::SubAgentActivity { .. } => self.on_sub_agent_activity(item),
+            item @ ThreadItem::ConsensusToolCall { .. } => self.on_consensus_tool_call(item),
             ThreadItem::DynamicToolCall { .. } => {}
             ThreadItem::Sleep { .. } => {}
         }

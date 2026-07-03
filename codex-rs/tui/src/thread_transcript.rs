@@ -199,6 +199,12 @@ fn fallback_transcript_cell(item: &ThreadItem) -> Option<PlainHistoryCell> {
         } => {
             vec![sub_agent_activity_summary(*kind, agent_path).dim().into()]
         }
+        item @ ThreadItem::ConsensusToolCall { .. } => {
+            match crate::consensus::consensus_tool_call_summary(item) {
+                Some(summary) => vec![summary.dim().into()],
+                None => Vec::new(),
+            }
+        }
         ThreadItem::WebSearch { query, .. } => {
             vec![vec!["web search: ".dim(), query.clone().into()].into()]
         }

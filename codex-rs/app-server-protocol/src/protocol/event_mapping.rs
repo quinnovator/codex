@@ -7,6 +7,7 @@ use crate::protocol::v2::CollabAgentState;
 use crate::protocol::v2::CollabAgentTool;
 use crate::protocol::v2::CollabAgentToolCallStatus;
 use crate::protocol::v2::CommandExecutionOutputDeltaNotification;
+use crate::protocol::v2::ConsensusToolCallStatus;
 use crate::protocol::v2::DynamicToolCallOutputContentItem;
 use crate::protocol::v2::DynamicToolCallStatus;
 use crate::protocol::v2::FileChangePatchUpdatedNotification;
@@ -190,6 +191,45 @@ pub fn item_event_to_server_notification(
                 turn_id,
                 item,
                 completed_at_ms: activity.occurred_at_ms,
+            })
+        }
+        EventMsg::ConsensusQuorumBegin(begin_event) => {
+            let item = ThreadItem::ConsensusToolCall {
+                id: begin_event.call_id,
+                status: ConsensusToolCallStatus::InProgress,
+                sender_thread_id: begin_event.sender_thread_id.to_string(),
+                question: begin_event.question,
+                members: begin_event.members.into_iter().map(Into::into).collect(),
+                verdict: None,
+                confidence: None,
+            };
+            ServerNotification::ItemStarted(ItemStartedNotification {
+                thread_id,
+                turn_id,
+                item,
+                started_at_ms: begin_event.started_at_ms,
+            })
+        }
+        EventMsg::ConsensusQuorumEnd(end_event) => {
+            let status = if end_event.verdict.is_some() {
+                ConsensusToolCallStatus::Completed
+            } else {
+                ConsensusToolCallStatus::Failed
+            };
+            let item = ThreadItem::ConsensusToolCall {
+                id: end_event.call_id,
+                status,
+                sender_thread_id: end_event.sender_thread_id.to_string(),
+                question: end_event.question,
+                members: end_event.members.into_iter().map(Into::into).collect(),
+                verdict: end_event.verdict,
+                confidence: end_event.confidence,
+            };
+            ServerNotification::ItemCompleted(ItemCompletedNotification {
+                thread_id,
+                turn_id,
+                item,
+                completed_at_ms: end_event.completed_at_ms,
             })
         }
         EventMsg::CollabWaitingBegin(begin_event) => {

@@ -263,6 +263,14 @@ impl ChatWidget {
             SlashCommand::Review => {
                 self.open_review_popup();
             }
+            SlashCommand::Consensus => {
+                self.add_info_message(
+                    "Usage: /consensus <question>".to_string(),
+                    Some(
+                        "Fans the question out to the configured quorum models and synthesizes a verdict.".to_string(),
+                    ),
+                );
+            }
             SlashCommand::Rename => {
                 self.session_telemetry
                     .counter("codex.thread.rename", /*inc*/ 1, &[]);
@@ -871,6 +879,28 @@ impl ChatWidget {
                     instructions: args,
                 }));
             }
+            SlashCommand::Consensus if !trimmed.is_empty() => {
+                let mut user_message = self.prepared_inline_user_message(
+                    args,
+                    text_elements,
+                    local_images,
+                    remote_image_urls,
+                    mention_bindings,
+                    source,
+                );
+                user_message.text = format!(
+                    "{}\n\nResolve the question above by calling the `consensus` tool with it (plus any context you already have), then act on the verdict it returns.",
+                    user_message.text
+                );
+                if self.is_session_configured() {
+                    self.reasoning_buffer.clear();
+                    self.full_reasoning_buffer.clear();
+                    self.set_status_header(String::from("Working"));
+                    self.submit_user_message(user_message);
+                } else {
+                    self.queue_user_message(user_message);
+                }
+            }
             SlashCommand::Resume if !trimmed.is_empty() => {
                 self.app_event_tx
                     .send(AppEvent::ResumeSessionByIdOrName(args));
@@ -1069,6 +1099,7 @@ impl ChatWidget {
             | SlashCommand::Init
             | SlashCommand::Compact
             | SlashCommand::Review
+            | SlashCommand::Consensus
             | SlashCommand::Model
             | SlashCommand::Personality
             | SlashCommand::Plan

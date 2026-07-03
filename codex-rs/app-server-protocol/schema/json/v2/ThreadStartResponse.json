@@ -418,6 +418,36 @@
       ],
       "type": "string"
     },
+    "ConsensusMember": {
+      "description": "Personal fork: one consensus quorum member's roster entry and outcome.",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "outcome": {
+          "description": "Human-readable outcome; \"racing\" while the quorum is still running.",
+          "type": "string"
+        },
+        "stance": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "outcome",
+        "stance"
+      ],
+      "type": "object"
+    },
+    "ConsensusToolCallStatus": {
+      "description": "Personal fork: status of a consensus quorum tool call.",
+      "enum": [
+        "inProgress",
+        "completed",
+        "failed"
+      ],
+      "type": "string"
+    },
     "DynamicToolCallOutputContentItem": {
       "oneOf": [
         {
@@ -1755,6 +1785,70 @@
             "type"
           ],
           "title": "SubAgentActivityThreadItem",
+          "type": "object"
+        },
+        {
+          "description": "Personal fork: consensus quorum tool call lifecycle.",
+          "properties": {
+            "confidence": {
+              "description": "Synthesizer's self-rated confidence (0-1), when reported.",
+              "format": "float",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Unique identifier for this consensus tool call.",
+              "type": "string"
+            },
+            "members": {
+              "description": "Quorum roster with per-member stances and outcomes.",
+              "items": {
+                "$ref": "#/definitions/ConsensusMember"
+              },
+              "type": "array"
+            },
+            "question": {
+              "description": "The question put to the quorum.",
+              "type": "string"
+            },
+            "senderThreadId": {
+              "description": "Thread ID of the calling agent.",
+              "type": "string"
+            },
+            "status": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/ConsensusToolCallStatus"
+                }
+              ],
+              "description": "Current status of the consensus tool call."
+            },
+            "type": {
+              "enum": [
+                "consensusToolCall"
+              ],
+              "title": "ConsensusToolCallThreadItemType",
+              "type": "string"
+            },
+            "verdict": {
+              "description": "Synthesized verdict, when the quorum settled successfully.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "members",
+            "question",
+            "senderThreadId",
+            "status",
+            "type"
+          ],
+          "title": "ConsensusToolCallThreadItem",
           "type": "object"
         },
         {

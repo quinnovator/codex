@@ -1464,6 +1464,11 @@ pub enum EventMsg {
 
     /// Path-based v2 sub-agent activity.
     SubAgentActivity(SubAgentActivityEvent),
+
+    /// Personal fork: consensus quorum started.
+    ConsensusQuorumBegin(ConsensusQuorumBeginEvent),
+    /// Personal fork: consensus quorum settled.
+    ConsensusQuorumEnd(ConsensusQuorumEndEvent),
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, JsonSchema, TS, EnumIter)]
@@ -1686,6 +1691,18 @@ impl From<CollabResumeEndEvent> for EventMsg {
 impl From<SubAgentActivityEvent> for EventMsg {
     fn from(event: SubAgentActivityEvent) -> Self {
         EventMsg::SubAgentActivity(event)
+    }
+}
+
+impl From<ConsensusQuorumBeginEvent> for EventMsg {
+    fn from(event: ConsensusQuorumBeginEvent) -> Self {
+        EventMsg::ConsensusQuorumBegin(event)
+    }
+}
+
+impl From<ConsensusQuorumEndEvent> for EventMsg {
+    fn from(event: ConsensusQuorumEndEvent) -> Self {
+        EventMsg::ConsensusQuorumEnd(event)
     }
 }
 
@@ -4270,6 +4287,50 @@ pub struct SubAgentActivityEvent {
     /// Canonical v2 path of the affected sub-agent.
     pub agent_path: AgentPath,
     pub kind: SubAgentActivityKind,
+}
+
+/// Personal fork: one consensus quorum member's roster entry and outcome.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq, JsonSchema, TS)]
+pub struct ConsensusMemberStatus {
+    pub model: String,
+    pub stance: String,
+    /// Human-readable outcome; "racing" while the quorum is still running.
+    pub outcome: String,
+}
+
+/// Personal fork: consensus quorum started (begin of the `consensus` tool call).
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, JsonSchema, TS)]
+pub struct ConsensusQuorumBeginEvent {
+    /// Identifier for the consensus tool call.
+    pub call_id: String,
+    #[serde(default)]
+    pub started_at_ms: i64,
+    /// Thread ID of the calling agent.
+    pub sender_thread_id: ThreadId,
+    /// The question put to the quorum.
+    pub question: String,
+    /// Quorum roster with per-member stances.
+    pub members: Vec<ConsensusMemberStatus>,
+}
+
+/// Personal fork: consensus quorum settled (end of the `consensus` tool call).
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, JsonSchema, TS)]
+pub struct ConsensusQuorumEndEvent {
+    /// Identifier for the consensus tool call.
+    pub call_id: String,
+    #[serde(default)]
+    pub completed_at_ms: i64,
+    /// Thread ID of the calling agent.
+    pub sender_thread_id: ThreadId,
+    /// The question put to the quorum.
+    pub question: String,
+    /// Quorum roster with final per-member outcomes.
+    pub members: Vec<ConsensusMemberStatus>,
+    /// Synthesized verdict; `None` when the quorum or synthesis failed.
+    pub verdict: Option<String>,
+    /// Synthesizer's self-rated confidence (0-1) when it reported one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, JsonSchema, TS)]

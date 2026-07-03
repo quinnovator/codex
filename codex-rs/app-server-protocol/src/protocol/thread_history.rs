@@ -8,6 +8,7 @@ use crate::protocol::v2::CollabAgentState;
 use crate::protocol::v2::CollabAgentTool;
 use crate::protocol::v2::CollabAgentToolCallStatus;
 use crate::protocol::v2::CommandExecutionStatus;
+use crate::protocol::v2::ConsensusToolCallStatus;
 use crate::protocol::v2::DynamicToolCallOutputContentItem;
 use crate::protocol::v2::DynamicToolCallStatus;
 use crate::protocol::v2::McpToolCallAppContext;
@@ -356,6 +357,7 @@ impl ThreadHistoryBuilder {
                 self.handle_collab_agent_interaction_end(payload)
             }
             EventMsg::SubAgentActivity(payload) => self.handle_sub_agent_activity(payload),
+            EventMsg::ConsensusQuorumEnd(payload) => self.handle_consensus_quorum_end(payload),
             EventMsg::CollabWaitingBegin(payload) => self.handle_collab_waiting_begin(payload),
             EventMsg::CollabWaitingEnd(payload) => self.handle_collab_waiting_end(payload),
             EventMsg::CollabCloseBegin(payload) => self.handle_collab_close_begin(payload),
@@ -950,6 +952,26 @@ impl ThreadHistoryBuilder {
             kind: payload.kind.into(),
             agent_thread_id: payload.agent_thread_id.to_string(),
             agent_path: String::from(payload.agent_path.clone()),
+        });
+    }
+
+    fn handle_consensus_quorum_end(
+        &mut self,
+        payload: &codex_protocol::protocol::ConsensusQuorumEndEvent,
+    ) {
+        let status = if payload.verdict.is_some() {
+            ConsensusToolCallStatus::Completed
+        } else {
+            ConsensusToolCallStatus::Failed
+        };
+        self.upsert_item_in_current_turn(ThreadItem::ConsensusToolCall {
+            id: payload.call_id.clone(),
+            status,
+            sender_thread_id: payload.sender_thread_id.to_string(),
+            question: payload.question.clone(),
+            members: payload.members.iter().cloned().map(Into::into).collect(),
+            verdict: payload.verdict.clone(),
+            confidence: payload.confidence,
         });
     }
 

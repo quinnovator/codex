@@ -178,6 +178,11 @@ fn activity_summary(item: &ThreadItem) -> Option<String> {
             };
             return bounded_summary(&format!("{action} {agent_path}"));
         }
+        item @ ThreadItem::ConsensusToolCall { .. } => {
+            return crate::consensus::consensus_tool_call_summary(item)
+                .as_deref()
+                .and_then(bounded_summary);
+        }
         ThreadItem::WebSearch { query, .. } => {
             return bounded_summary(&format!("Web search: {query}"));
         }

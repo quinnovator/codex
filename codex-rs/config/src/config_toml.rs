@@ -445,6 +445,9 @@ pub struct ConfigToml {
     /// Agent-related settings (thread limits, etc.).
     pub agents: Option<AgentsToml>,
 
+    /// Personal fork: consensus quorum settings.
+    pub consensus: Option<ConsensusToml>,
+
     /// Memories subsystem settings.
     pub memories: Option<MemoriesToml>,
 
@@ -728,6 +731,22 @@ pub struct AgentRoleToml {
 
     /// Candidate nicknames for agents spawned with this role.
     pub nickname_candidates: Option<Vec<String>>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub struct ConsensusToml {
+    /// Personal fork: enable the `consensus` quorum tool.
+    pub enabled: Option<bool>,
+    /// Model slugs fanned out as read-only quorum members. Each slug must
+    /// resolve in the active model catalog; per-model provider bindings apply.
+    pub models: Option<Vec<String>>,
+    /// Model slug for the synthesis step. Defaults to the session model.
+    pub synthesizer_model: Option<String>,
+    /// Timeout in milliseconds applied to the quorum phase and to the
+    /// synthesis phase individually.
+    #[schemars(range(min = 1))]
+    pub timeout_ms: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, JsonSchema)]

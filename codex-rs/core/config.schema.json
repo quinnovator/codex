@@ -807,6 +807,33 @@
       },
       "type": "object"
     },
+    "ConsensusToml": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Personal fork: enable the `consensus` quorum tool.",
+          "type": "boolean"
+        },
+        "models": {
+          "description": "Model slugs fanned out as read-only quorum members. Each slug must resolve in the active model catalog; per-model provider bindings apply.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "synthesizer_model": {
+          "description": "Model slug for the synthesis step. Defaults to the session model.",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "description": "Timeout in milliseconds applied to the quorum phase and to the synthesis phase individually.",
+          "format": "uint64",
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "CurrentTimeReminderConfigToml": {
       "additionalProperties": false,
       "properties": {
@@ -4696,6 +4723,14 @@
     "compact_prompt": {
       "description": "Compact prompt used for history compaction.",
       "type": "string"
+    },
+    "consensus": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/ConsensusToml"
+        }
+      ],
+      "description": "Personal fork: consensus quorum settings."
     },
     "debug": {
       "allOf": [

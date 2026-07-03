@@ -248,6 +248,47 @@ Together these replace the per-model shell wrappers (`codex-glm`,
 (e.g. no-vision instructions for GLM/Qwen) can be embedded in each catalog
 entry's `base_instructions`.
 
+### Consensus quorum (ported from Pi's plan-mode quorum)
+
+One question fanned out to N stance-specialized, read-only member sub-agents
+(one per configured model), then a synthesizer red-teams every answer and
+merges them into a single verdict with disagreements + confidence. Ported
+from `pi-harness` (`solicitPlans.ts`/`synthesize.ts` in my nix-flakes repo).
+
+Config (`[consensus]` in `config.toml`; requires the multi-agent runtime):
+
+```toml
+[consensus]
+enabled = true
+models = ["gpt-5.5", "kimi-latest", "gemma-4-31b"]  # catalog slugs; per-model provider bindings apply
+synthesizer_model = "gpt-5.5"                        # optional; defaults to the session model
+timeout_ms = 600000                                  # per phase (quorum, synthesis)
+```
+
+Pieces:
+
+1. **`codex-consensus` crate** — stances (architecture-first,
+   standards-and-safety-first, delivery-first, test-and-observability-first),
+   member/synthesizer prompt templates, lenient `CONFIDENCE:` parsing, caps.
+2. **`consensus` tool** (`core/src/tools/handlers/consensus.rs`, spec in
+   `consensus_spec.rs`, registered in `spec_plan.rs` when enabled): spawns
+   members via `AgentControl` with `SubAgentSource::Other("consensus:*")`
+   (no completion-notification spam), read-only sandbox + `AskForApproval::
+   Never`, recursive consensus disabled in member configs. Partial member
+   failure is tolerated; if synthesis fails the raw member answers are
+   returned so the caller can merge itself. Members show up in the `/agent`
+   status feed while racing.
+3. **Protocol events** `ConsensusQuorumBegin/End` → app-server
+   `ThreadItem::ConsensusToolCall` (event_mapping, thread_history, rollout
+   persistence of the end event) → TUI cells in `tui/src/consensus.rs`
+   (racing roster, ✓/✗ scoreboard, verdict preview, confidence).
+4. **`/consensus <question>`** TUI slash command — submits a turn instructing
+   the agent to call the tool with the question verbatim.
+
+Tests: `core/tests/suite/consensus.rs` (integration: full quorum + partial
+failure), `consensus/src/lib_tests.rs`, `tui/src/consensus_tests.rs`
+(snapshot: `consensus_transcript`).
+
 ## 7. Intended personal usage
 
 - **One agent, every host**: same binary + same provisioned `~/.codex` config on
@@ -267,6 +308,8 @@ entry's `base_instructions`.
 
 - [x] Native Bifrost gateway support (built-in provider, additive catalog,
       per-model provider binding — see "Fork features")
+- [x] Consensus quorum tool + `/consensus` TUI command (see "Fork features")
+- [ ] Wire `[consensus]` models from nix-flakes `model-aliases.nix`
 - [ ] Simplify nix-flakes `codex.nix`: drop catalog-merge activation script,
       profile wrappers, and `local_ai_gateway` provider config
 - [ ] Home-manager module for `~/.codex/config.toml` + skills, shared across hosts

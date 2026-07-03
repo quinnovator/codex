@@ -353,6 +353,25 @@ pub enum ThreadItem {
         agent_thread_id: String,
         agent_path: String,
     },
+    /// Personal fork: consensus quorum tool call lifecycle.
+    #[serde(rename_all = "camelCase")]
+    #[ts(rename_all = "camelCase")]
+    ConsensusToolCall {
+        /// Unique identifier for this consensus tool call.
+        id: String,
+        /// Current status of the consensus tool call.
+        status: ConsensusToolCallStatus,
+        /// Thread ID of the calling agent.
+        sender_thread_id: String,
+        /// The question put to the quorum.
+        question: String,
+        /// Quorum roster with per-member stances and outcomes.
+        members: Vec<ConsensusMember>,
+        /// Synthesized verdict, when the quorum settled successfully.
+        verdict: Option<String>,
+        /// Synthesizer's self-rated confidence (0-1), when reported.
+        confidence: Option<f32>,
+    },
     #[serde(rename_all = "camelCase")]
     #[ts(rename_all = "camelCase")]
     WebSearch {
@@ -429,6 +448,7 @@ impl ThreadItem {
             | ThreadItem::DynamicToolCall { id, .. }
             | ThreadItem::CollabAgentToolCall { id, .. }
             | ThreadItem::SubAgentActivity { id, .. }
+            | ThreadItem::ConsensusToolCall { id, .. }
             | ThreadItem::WebSearch { id, .. }
             | ThreadItem::ImageView { id, .. }
             | ThreadItem::Sleep { id, .. }
@@ -1138,6 +1158,37 @@ pub enum CollabAgentToolCallStatus {
     InProgress,
     Completed,
     Failed,
+}
+
+/// Personal fork: status of a consensus quorum tool call.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "v2/")]
+pub enum ConsensusToolCallStatus {
+    InProgress,
+    Completed,
+    Failed,
+}
+
+/// Personal fork: one consensus quorum member's roster entry and outcome.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase", export_to = "v2/")]
+pub struct ConsensusMember {
+    pub model: String,
+    pub stance: String,
+    /// Human-readable outcome; "racing" while the quorum is still running.
+    pub outcome: String,
+}
+
+impl From<codex_protocol::protocol::ConsensusMemberStatus> for ConsensusMember {
+    fn from(value: codex_protocol::protocol::ConsensusMemberStatus) -> Self {
+        Self {
+            model: value.model,
+            stance: value.stance,
+            outcome: value.outcome,
+        }
+    }
 }
 
 impl From<CoreCollabAgentTool> for CollabAgentTool {

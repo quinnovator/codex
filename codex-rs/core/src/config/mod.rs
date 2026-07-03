@@ -23,6 +23,7 @@ use codex_config::Sourced;
 use codex_config::ThreadConfigLoader;
 use codex_config::config_toml::ConfigLockfileToml;
 use codex_config::config_toml::ConfigToml;
+use codex_config::config_toml::ConsensusToml;
 use codex_config::config_toml::DEFAULT_PROJECT_DOC_MAX_BYTES;
 use codex_config::config_toml::ProjectConfig;
 use codex_config::config_toml::RealtimeAudioConfig;
@@ -866,6 +867,9 @@ pub struct Config {
     /// User-defined role declarations keyed by role name.
     pub agent_roles: BTreeMap<String, AgentRoleConfig>,
 
+    /// Personal fork: consensus quorum settings.
+    pub consensus: ConsensusConfig,
+
     /// Memories subsystem settings.
     pub memories: MemoriesConfig,
 
@@ -1137,6 +1141,43 @@ impl Default for CurrentTimeReminderConfig {
             delivery_mode: CurrentTimeReminderDeliveryMode::AnyInference,
             sleep_tool: false,
         }
+    }
+}
+
+/// Personal fork: resolved `[consensus]` settings for the consensus quorum tool.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ConsensusConfig {
+    pub enabled: bool,
+    /// Model slugs fanned out as read-only quorum members.
+    pub models: Vec<String>,
+    /// Model slug for the synthesis step; `None` means the session model.
+    pub synthesizer_model: Option<String>,
+    /// Timeout applied to the quorum phase and the synthesis phase individually.
+    pub timeout_ms: u64,
+}
+
+pub const DEFAULT_CONSENSUS_TIMEOUT_MS: u64 = 10 * 60 * 1_000;
+
+impl Default for ConsensusConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            models: Vec::new(),
+            synthesizer_model: None,
+            timeout_ms: DEFAULT_CONSENSUS_TIMEOUT_MS,
+        }
+    }
+}
+
+fn resolve_consensus_config(consensus: Option<&ConsensusToml>) -> ConsensusConfig {
+    let Some(consensus) = consensus else {
+        return ConsensusConfig::default();
+    };
+    ConsensusConfig {
+        enabled: consensus.enabled.unwrap_or(false),
+        models: consensus.models.clone().unwrap_or_default(),
+        synthesizer_model: consensus.synthesizer_model.clone(),
+        timeout_ms: consensus.timeout_ms.unwrap_or(DEFAULT_CONSENSUS_TIMEOUT_MS),
     }
 }
 
@@ -3476,6 +3517,7 @@ impl Config {
                 "agents.max_threads must be at least 1",
             ));
         }
+        let consensus = resolve_consensus_config(cfg.consensus.as_ref());
         let agent_max_depth = cfg
             .agents
             .as_ref()
@@ -3841,6 +3883,7 @@ impl Config {
             agent_max_threads,
             agent_max_depth,
             agent_roles,
+            consensus,
             memories: memories_config,
             agent_job_max_runtime_seconds,
             agent_interrupt_message_enabled,

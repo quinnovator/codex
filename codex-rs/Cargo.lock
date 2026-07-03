@@ -2625,6 +2625,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "codex-consensus"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+]
+
+[[package]]
 name = "codex-context-fragments"
 version = "0.0.0"
 dependencies = [
@@ -2654,6 +2661,7 @@ dependencies = [
  "codex-code-mode",
  "codex-config",
  "codex-connectors",
+ "codex-consensus",
  "codex-context-fragments",
  "codex-core-plugins",
  "codex-core-skills",

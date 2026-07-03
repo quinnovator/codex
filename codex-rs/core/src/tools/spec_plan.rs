@@ -33,6 +33,7 @@ use crate::tools::handlers::WaitForEnvironmentHandler;
 use crate::tools::handlers::WriteStdinHandler;
 use crate::tools::handlers::agent_jobs::ReportAgentJobResultHandler;
 use crate::tools::handlers::agent_jobs::SpawnAgentsOnCsvHandler;
+use crate::tools::handlers::consensus::ConsensusHandler;
 use crate::tools::handlers::extension_tools::ExtensionToolAdapter;
 use crate::tools::handlers::multi_agents::CloseAgentHandler;
 use crate::tools::handlers::multi_agents::ResumeAgentHandler;
@@ -364,6 +365,14 @@ fn agent_jobs_tools_enabled(turn_context: &TurnContext) -> bool {
         .features
         .get()
         .enabled(Feature::SpawnCsv)
+        && collab_tools_enabled(turn_context)
+}
+
+/// Personal fork: the consensus quorum tool requires an enabled `[consensus]` config with a
+/// non-empty quorum roster plus a live multi-agent runtime to spawn members through.
+fn consensus_tool_enabled(turn_context: &TurnContext) -> bool {
+    turn_context.config.consensus.enabled
+        && !turn_context.config.consensus.models.is_empty()
         && collab_tools_enabled(turn_context)
 }
 
@@ -871,6 +880,12 @@ fn add_collaboration_tools(context: &CoreToolPlanContext<'_>, planned_tools: &mu
         if agent_jobs_worker_tools_enabled(turn_context) {
             planned_tools.add(ReportAgentJobResultHandler);
         }
+    }
+
+    if consensus_tool_enabled(turn_context) {
+        planned_tools.add(ConsensusHandler::new(
+            turn_context.config.consensus.models.clone(),
+        ));
     }
 }
 

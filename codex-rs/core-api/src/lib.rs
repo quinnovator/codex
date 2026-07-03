@@ -35,6 +35,7 @@ pub use codex_core::StateDbHandle;
 pub use codex_core::ThreadManager;
 pub use codex_core::ThreadShutdownReport;
 pub use codex_core::config::Config;
+pub use codex_core::config::ConsensusConfig;
 pub use codex_core::config::Constrained;
 pub use codex_core::config::ExtraConfig;
 pub use codex_core::config::GhostSnapshotConfig;

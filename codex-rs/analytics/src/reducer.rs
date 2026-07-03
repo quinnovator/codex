@@ -399,7 +399,9 @@ impl TurnToolCounts {
             ThreadItem::FileChange { .. } => self.file_change += 1,
             ThreadItem::McpToolCall { .. } => self.mcp_tool_call += 1,
             ThreadItem::DynamicToolCall { .. } => self.dynamic_tool_call += 1,
-            ThreadItem::CollabAgentToolCall { .. } | ThreadItem::SubAgentActivity { .. } => {
+            ThreadItem::CollabAgentToolCall { .. }
+            | ThreadItem::SubAgentActivity { .. }
+            | ThreadItem::ConsensusToolCall { .. } => {
                 self.subagent_tool_call += 1;
             }
             ThreadItem::WebSearch { .. } => self.web_search += 1,
@@ -1741,6 +1743,7 @@ fn tracked_tool_item_id(item: &ThreadItem) -> Option<&str> {
         | ThreadItem::Plan { .. }
         | ThreadItem::Reasoning { .. }
         | ThreadItem::SubAgentActivity { .. }
+        | ThreadItem::ConsensusToolCall { .. }
         | ThreadItem::ImageView { .. }
         | ThreadItem::Sleep { .. }
         | ThreadItem::EnteredReviewMode { .. }

@@ -97,7 +97,8 @@ pub fn should_persist_event_msg(ev: &EventMsg) -> bool {
         | EventMsg::TurnComplete(_)
         | EventMsg::WebSearchEnd(_)
         | EventMsg::ImageGenerationEnd(_)
-        | EventMsg::SubAgentActivity(_) => true,
+        | EventMsg::SubAgentActivity(_)
+        | EventMsg::ConsensusQuorumEnd(_) => true,
         EventMsg::ItemCompleted(event) => {
             // These items have no equivalent raw ResponseItem or legacy event,
             // so persist their completion for replay without retaining every
@@ -165,6 +166,7 @@ pub fn should_persist_event_msg(ev: &EventMsg) -> bool {
         | EventMsg::CollabAgentInteractionBegin(_)
         | EventMsg::CollabWaitingBegin(_)
         | EventMsg::CollabCloseBegin(_)
-        | EventMsg::CollabResumeBegin(_) => false,
+        | EventMsg::CollabResumeBegin(_)
+        | EventMsg::ConsensusQuorumBegin(_) => false,
     }
 }

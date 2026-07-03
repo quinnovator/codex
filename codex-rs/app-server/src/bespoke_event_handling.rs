@@ -876,6 +876,8 @@ pub(crate) async fn apply_bespoke_event_handling(
         | EventMsg::CollabCloseBegin(_)
         | EventMsg::CollabResumeBegin(_)
         | EventMsg::CollabResumeEnd(_)
+        | EventMsg::ConsensusQuorumBegin(_)
+        | EventMsg::ConsensusQuorumEnd(_)
         | EventMsg::AgentMessageContentDelta(_)
         | EventMsg::PlanDelta(_)
         | EventMsg::ReasoningContentDelta(_)

@@ -2,6 +2,8 @@ pub(crate) mod agent_jobs;
 pub(crate) mod agent_jobs_spec;
 pub(crate) mod apply_patch;
 pub(crate) mod apply_patch_spec;
+pub(crate) mod consensus;
+pub(crate) mod consensus_spec;
 mod current_time;
 mod dynamic;
 pub(crate) mod extension_tools;
