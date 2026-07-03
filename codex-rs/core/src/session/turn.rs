@@ -147,8 +147,21 @@ pub(crate) async fn run_turn(
     prewarmed_client_session: Option<ModelClientSession>,
     cancellation_token: CancellationToken,
 ) -> CodexResult<Option<String>> {
-    let mut client_session =
-        prewarmed_client_session.unwrap_or_else(|| sess.services.model_client.new_session());
+    // Personal fork: when the active model binds a provider (via the model
+    // catalog's `model_provider`), route this turn's requests through that
+    // provider instead of the session-scoped client. Prewarmed sessions are
+    // only reused when they already target the turn's provider.
+    let turn_provider_info = turn_context.provider.info().clone();
+    let mut client_session = prewarmed_client_session
+        .filter(|session| *session.provider_info() == turn_provider_info)
+        .unwrap_or_else(|| {
+            let model_client = &sess.services.model_client;
+            if *model_client.provider_info() == turn_provider_info {
+                model_client.new_session()
+            } else {
+                model_client.for_provider(turn_provider_info).new_session()
+            }
+        });
     // TODO(ccunningham): Pre-turn compaction runs before context updates and the
     // new user message are recorded. Estimate pending incoming items (context
     // diffs/full reinjection + user input) and trigger compaction preemptively

@@ -99,6 +99,7 @@ fn test_model_info(
     input_modalities: Vec<InputModality>,
 ) -> ModelInfo {
     ModelInfo {
+        model_provider: None,
         slug: slug.to_string(),
         display_name: display_name.to_string(),
         description: Some(description.to_string()),
@@ -924,6 +925,7 @@ async fn model_switch_to_smaller_model_updates_token_context_window() -> Result<
         (smaller_context_window * effective_context_window_percent) / 100;
 
     let base_model = ModelInfo {
+        model_provider: None,
         slug: large_model_slug.to_string(),
         display_name: "Larger Model".to_string(),
         description: Some("larger context window model".to_string()),

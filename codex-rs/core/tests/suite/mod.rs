@@ -70,6 +70,7 @@ mod mcp_refresh_cleanup;
 mod mcp_tool_exposure;
 mod mcp_turn_metadata;
 mod model_overrides;
+mod model_provider_binding;
 mod model_runtime_selectors;
 mod model_switching;
 mod model_visible_layout;

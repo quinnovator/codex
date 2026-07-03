@@ -333,6 +333,21 @@ fn test_built_in_model_providers_include_amazon_bedrock() {
 }
 
 #[test]
+fn test_built_in_model_providers_include_bifrost() {
+    let providers = built_in_model_providers(/*openai_base_url*/ None);
+    let bifrost = providers
+        .get(BIFROST_PROVIDER_ID)
+        .expect("bifrost should be a built-in provider");
+
+    assert_eq!(bifrost, &create_bifrost_provider());
+    assert_eq!(bifrost.name, "Bifrost");
+    assert_eq!(bifrost.env_key.as_deref(), Some("BIFROST_API_KEY"));
+    assert_eq!(bifrost.wire_api, WireApi::Responses);
+    assert!(!bifrost.requires_openai_auth);
+    assert!(!bifrost.supports_websockets);
+}
+
+#[test]
 fn test_merge_configured_model_providers_adds_custom_provider() {
     let custom_provider = ModelProviderInfo {
         name: "Custom".to_string(),

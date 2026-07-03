@@ -409,6 +409,33 @@ fn local_time_context() -> (String, String) {
     }
 }
 
+/// Personal fork: resolve the provider to use for a turn.
+///
+/// When the active model's catalog entry binds a `model_provider`, the bound
+/// provider (looked up in the merged `model_providers` map) wins over the
+/// session-level provider. Unknown provider ids fall back to the session
+/// provider with a warning so a stale catalog cannot break turns.
+pub(crate) fn effective_provider_for_model(
+    model_info: &ModelInfo,
+    config: &Config,
+    session_provider: &ModelProviderInfo,
+) -> ModelProviderInfo {
+    let Some(provider_id) = model_info.model_provider.as_deref() else {
+        return session_provider.clone();
+    };
+    match config.model_providers.get(provider_id) {
+        Some(provider) => provider.clone(),
+        None => {
+            tracing::warn!(
+                "model `{}` references unknown model provider `{provider_id}`; \
+falling back to session provider",
+                model_info.slug
+            );
+            session_provider.clone()
+        }
+    }
+}
+
 impl Session {
     /// Don't expand the number of mutated arguments on config. We are in the process of getting rid of it.
     pub(crate) fn build_per_turn_config(
@@ -734,12 +761,17 @@ impl Session {
             .skills_service
             .snapshot_for_config(&skills_input, fs)
             .await;
+        let turn_provider = effective_provider_for_model(
+            &model_info,
+            &per_turn_config,
+            &session_configuration.provider,
+        );
         let mut turn_context: TurnContext = Self::make_turn_context(
             self.thread_id(),
             self.session_id(),
             Some(Arc::clone(&self.services.auth_manager)),
             &self.services.session_telemetry,
-            session_configuration.provider.clone(),
+            turn_provider,
             &session_configuration,
             multi_agent_version,
             self.services.user_shell.as_ref(),

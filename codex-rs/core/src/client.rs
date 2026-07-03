@@ -472,6 +472,32 @@ impl ModelClient {
         self.state.provider.auth_manager()
     }
 
+    /// Personal fork: the provider this client sends requests to.
+    pub(crate) fn provider_info(&self) -> &ModelProviderInfo {
+        self.state.provider.info()
+    }
+
+    /// Personal fork: build a client identical to this one but targeting a
+    /// different provider. Transport fallback and websocket caches start
+    /// fresh because they are provider-specific.
+    pub(crate) fn for_provider(&self, provider_info: ModelProviderInfo) -> ModelClient {
+        ModelClient::new(
+            self.state.provider.auth_manager(),
+            self.agent_identity_policy,
+            self.state.thread_id,
+            provider_info,
+            self.state.session_source.clone(),
+            self.state.originator.clone(),
+            self.state.model_verbosity,
+            self.state.enable_request_compression,
+            self.state.include_timing_metrics,
+            self.state.beta_features_header.clone(),
+            self.state.item_ids_enabled,
+            self.state.attestation_provider.clone(),
+        )
+        .with_prompt_cache_key_override(self.prompt_cache_key_override.clone())
+    }
+
     fn take_cached_websocket_session(&self) -> WebsocketSession {
         let mut cached_websocket_session = self
             .state
@@ -1076,6 +1102,11 @@ impl Drop for ModelClientSession {
 impl ModelClientSession {
     pub(crate) fn turn_state(&self) -> Arc<OnceLock<String>> {
         Arc::clone(&self.turn_state)
+    }
+
+    /// Personal fork: the provider this session's client sends requests to.
+    pub(crate) fn provider_info(&self) -> &ModelProviderInfo {
+        self.client.provider_info()
     }
 
     fn reset_websocket_session(&mut self) {

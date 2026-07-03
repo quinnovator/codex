@@ -210,7 +210,45 @@ cargo insta pending-snapshots -p codex-tui   # after TUI-visible changes
 
 ---
 
-## 6. Intended personal usage
+## 6. Fork features
+
+Customizations added on `personal` (kept small and behind config so upstream
+rebases stay cheap):
+
+### Bifrost gateway integration
+
+Codex is natively compatible with the local Bifrost gateway
+(`modules/home/common/ai/bifrost.nix` in my nix-flakes repo):
+
+1. **Built-in `bifrost` provider** (`model-provider-info`): points at
+   `http://127.0.0.1:8318/openai/v1` (override with `BIFROST_BASE_URL`),
+   auths via `BIFROST_API_KEY`, Responses wire API, no websockets. Selecting
+   `model_provider = "bifrost"` works with zero provider config on any host.
+2. **Additive model catalog** — `model_catalog_extra_json` config key
+   (`config` + `core` crates, `ExtendedModelsManager` in `models-manager`):
+   unlike `model_catalog_json` (which replaces the catalog and disables
+   remote refresh), the extra catalog is *merged* into the bundled/remote
+   catalog — extra entries win on slug conflicts. Point it at a generated
+   JSON of the Bifrost alias models; no more `codex debug models --bundled`
+   + jq merge machinery in home-manager.
+3. **Per-model provider binding** — catalog `ModelInfo` entries accept an
+   optional `"model_provider": "<provider-id>"`. Selecting such a model
+   (config default, `/model` picker, or thread-settings switch) routes that
+   turn's requests through the bound provider; other models keep the session
+   provider. Implemented via turn-time provider resolution
+   (`core/src/session/turn_context.rs::effective_provider_for_model`) and a
+   provider-scoped model client swap in `run_turn`
+   (`ModelClient::for_provider`). Unknown provider ids fall back to the
+   session provider with a warning. Integration test:
+   `core/tests/suite/model_provider_binding.rs`.
+
+Together these replace the per-model shell wrappers (`codex-glm`,
+`codex-kimi`, ...) and profile configs: one `codex` command, switch between
+`gpt-*` and Bifrost models mid-session in the picker. Per-model behavior
+(e.g. no-vision instructions for GLM/Qwen) can be embedded in each catalog
+entry's `base_instructions`.
+
+## 7. Intended personal usage
 
 - **One agent, every host**: same binary + same provisioned `~/.codex` config on
   darwin/NixOS/Ubuntu (via flake) and Windows (via WSL2), so muscle memory and
@@ -227,6 +265,10 @@ cargo insta pending-snapshots -p codex-tui   # after TUI-visible changes
 
 ### Roadmap / ideas
 
+- [x] Native Bifrost gateway support (built-in provider, additive catalog,
+      per-model provider binding — see "Fork features")
+- [ ] Simplify nix-flakes `codex.nix`: drop catalog-merge activation script,
+      profile wrappers, and `local_ai_gateway` provider config
 - [ ] Home-manager module for `~/.codex/config.toml` + skills, shared across hosts
 - [ ] Custom base instructions (config-level, then promote to `default.md`)
 - [ ] Personal `ContextualUserFragment` (new module in `core/src/context/`)

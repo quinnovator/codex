@@ -425,6 +425,44 @@ pub const DEFAULT_OLLAMA_PORT: u16 = 11434;
 pub const LMSTUDIO_OSS_PROVIDER_ID: &str = "lmstudio";
 pub const OLLAMA_OSS_PROVIDER_ID: &str = "ollama";
 
+// Personal fork: local Bifrost gateway provider.
+pub const BIFROST_PROVIDER_ID: &str = "bifrost";
+pub const DEFAULT_BIFROST_BASE_URL: &str = "http://127.0.0.1:8318/openai/v1";
+
+/// Built-in provider for the local Bifrost AI gateway (personal fork).
+///
+/// The base URL defaults to the gateway's OpenAI-compatible Responses
+/// endpoint and can be overridden with `BIFROST_BASE_URL`. Authentication
+/// uses the `BIFROST_API_KEY` environment variable.
+pub fn create_bifrost_provider() -> ModelProviderInfo {
+    let base_url = std::env::var("BIFROST_BASE_URL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_BIFROST_BASE_URL.to_string());
+
+    ModelProviderInfo {
+        name: "Bifrost".into(),
+        base_url: Some(base_url),
+        env_key: Some("BIFROST_API_KEY".into()),
+        env_key_instructions: Some(
+            "Set BIFROST_API_KEY to the local Bifrost gateway auth token.".into(),
+        ),
+        experimental_bearer_token: None,
+        auth: None,
+        aws: None,
+        wire_api: WireApi::Responses,
+        query_params: None,
+        http_headers: None,
+        env_http_headers: None,
+        request_max_retries: None,
+        stream_max_retries: None,
+        stream_idle_timeout_ms: Some(600_000),
+        websocket_connect_timeout_ms: None,
+        requires_openai_auth: false,
+        supports_websockets: false,
+    }
+}
+
 /// Built-in default provider list.
 pub fn built_in_model_providers(
     openai_base_url: Option<String>,
@@ -448,6 +486,7 @@ pub fn built_in_model_providers(
             LMSTUDIO_OSS_PROVIDER_ID,
             create_oss_provider(DEFAULT_LMSTUDIO_PORT, WireApi::Responses),
         ),
+        (BIFROST_PROVIDER_ID, create_bifrost_provider()),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_string(), v))

@@ -431,6 +431,12 @@ pub struct ModelInfo {
         deserialize_with = "deserialize_optional_model_selector"
     )]
     pub multi_agent_version: Option<MultiAgentVersion>,
+    /// Personal fork: optional model provider id this model is served by.
+    /// When set, selecting this model routes requests through the referenced
+    /// provider (built-in or from `model_providers` in config) instead of the
+    /// session-level provider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_provider: Option<String>,
 }
 
 impl ModelInfo {
@@ -693,6 +699,7 @@ mod tests {
             auto_review_model_override: None,
             tool_mode: None,
             multi_agent_version: None,
+            model_provider: None,
         }
     }
 

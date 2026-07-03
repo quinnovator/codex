@@ -362,6 +362,12 @@ pub struct ConfigToml {
     /// Per-thread `config` overrides are accepted but do not reapply this (no-ops).
     pub model_catalog_json: Option<AbsolutePathBuf>,
 
+    /// Personal fork: optional path to a JSON model catalog whose models are
+    /// merged into the active catalog instead of replacing it (applied on
+    /// startup only). Entries win over bundled/remote models with the same
+    /// slug.
+    pub model_catalog_extra_json: Option<AbsolutePathBuf>,
+
     /// Optionally specify a personality for the model
     pub personality: Option<Personality>,
 

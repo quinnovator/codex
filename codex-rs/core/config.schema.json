@@ -5246,6 +5246,14 @@
       ],
       "description": "Controls whether the auto-compaction limit applies to the full context or only to tokens after the carried prefix in the current compaction window."
     },
+    "model_catalog_extra_json": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/AbsolutePathBuf"
+        }
+      ],
+      "description": "Personal fork: optional path to a JSON model catalog whose models are merged into the active catalog instead of replacing it (applied on startup only). Entries win over bundled/remote models with the same slug."
+    },
     "model_catalog_json": {
       "allOf": [
         {

@@ -637,8 +637,16 @@ impl Codex {
             config.features.enabled(Feature::FastMode),
             &model_info,
         );
+        // Personal fork: honor a per-model provider binding for the initial
+        // model so the session-scoped model client targets the right provider
+        // from the start.
+        let session_provider = crate::session::turn_context::effective_provider_for_model(
+            &model_info,
+            &config,
+            &config.model_provider,
+        );
         let session_configuration = SessionConfiguration {
-            provider: config.model_provider.clone(),
+            provider: session_provider,
             collaboration_mode,
             model_reasoning_summary: config.model_reasoning_summary,
             service_tier,

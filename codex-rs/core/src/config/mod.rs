@@ -953,6 +953,11 @@ pub struct Config {
     /// When set, this replaces the bundled catalog for the current process.
     pub model_catalog: Option<ModelsResponse>,
 
+    /// Personal fork: optional extra model catalog loaded from
+    /// `model_catalog_extra_json`. Models are merged into the active catalog
+    /// (bundled/remote or `model_catalog`), winning on slug conflicts.
+    pub model_catalog_extra: Option<ModelsResponse>,
+
     /// Optional verbosity control for GPT-5 models (Responses API `text.verbosity`).
     pub model_verbosity: Option<Verbosity>,
 
@@ -3636,6 +3641,7 @@ impl Config {
 
         let check_for_update_on_startup = cfg.check_for_update_on_startup.unwrap_or(true);
         let model_catalog = load_model_catalog(cfg.model_catalog_json.clone())?;
+        let model_catalog_extra = load_model_catalog(cfg.model_catalog_extra_json.clone())?;
 
         let log_dir = cfg
             .log_dir
@@ -3881,6 +3887,7 @@ impl Config {
             model_reasoning_summary: cfg.model_reasoning_summary,
             model_supports_reasoning_summaries: cfg.model_supports_reasoning_summaries,
             model_catalog,
+            model_catalog_extra,
             model_verbosity: cfg.model_verbosity,
             chatgpt_base_url: cfg
                 .chatgpt_base_url
